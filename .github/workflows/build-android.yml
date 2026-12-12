@@ -53,12 +53,21 @@ jobs:
       - name: Build static web app (Next.js export -> out/)
         run: npm run build
 
+      - name: Restore Gradle wrapper
+        working-directory: android
+        run: |
+          curl -L --fail --retry 3 -o /tmp/gradle-8.13-bin.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          unzip -q /tmp/gradle-8.13-bin.zip -d /tmp
+          /tmp/gradle-8.13/bin/gradle wrapper --gradle-version 8.13
+
       - name: Grant execute permission to gradlew
         run: chmod +x android/gradlew
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon -PregierenServerUrl="${{ secrets.REGIEREN_SERVER_URL }}"
+        env:
+          REGIEREN_SERVER_URL: ${{ secrets.REGIEREN_SERVER_URL || 'https://regieren.example.com' }}
+        run: ./gradlew assembleDebug --no-daemon -PregierenServerUrl="$REGIEREN_SERVER_URL"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
