@@ -1,129 +1,68 @@
-name: Build Regieren AI Android
+name: Build Android APK
 
 on:
   push:
     branches: [main]
-    paths:
-      - "android/**"
-      - "public/regieren-crown.svg"
-      - ".github/workflows/build-android.yml"
-  pull_request:
-    branches: [main]
-    paths:
-      - "android/**"
-      - ".github/workflows/build-android.yml"
-  workflow_dispatch:
-    inputs:
-      build_release:
-        description: "Also build release APK and AAB"
-        required: false
-        default: false
-        type: boolean
-
-permissions:
-  contents: read
+  workflow_dispatch: {}
 
 jobs:
-  android:
-    name: Compile Android app
+  build:
     runs-on: ubuntu-latest
     env:
-      REGIEREN_SERVER_URL: ${{ vars.REGIEREN_SERVER_URL || 'https://regieren.example.com' }}
-      SIGNING_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      SIGNING_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      # Add these as repo secrets: Settings -> Secrets and variables -> Actions
+      NEXT_PUBLIC_LLM_BASE_URL: ${{ secrets.NEXT_PUBLIC_LLM_BASE_URL }}
+      NEXT_PUBLIC_LLM_API_KEY: ${{ secrets.NEXT_PUBLIC_LLM_API_KEY }}
+      NEXT_PUBLIC_REGIEREN_CODE_MODEL: claude-sonnet-4-5
+      NEXT_PUBLIC_REGIEREN_CHAT_MODEL: auto
+      NEXT_PUBLIC_REGIEREN_IMAGE_MODEL: auto
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          android_sdk_version: "34"
+
+      - name: Setup Java (for Gradle / Android build)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        run: npm install
 
-      - name: Install required Android platform
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build static web app (Next.js export -> out/)
+        run: npm run build
+
+      - name: Add Android platform (if not already present)
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0" "platform-tools"
-
-      - name: Set up Gradle and validate wrapper
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      - name: Configure deployed workspace
-        working-directory: android
-        run: |
-          if [[ "$REGIEREN_SERVER_URL" != https://* ]]; then
-            echo "::error::Set the REGIEREN_SERVER_URL repository variable to a deployed HTTPS URL."
-            exit 1
+          if [ ! -d android ]; then
+            npx cap add android
           fi
-          printf '\nregierenServerUrl=%s\n' "$REGIEREN_SERVER_URL" >> gradle.properties
 
-      - name: Make Gradle wrapper executable
+      - name: Sync web assets into the Android project
+        run: npx cap sync android
+
+      - name: Grant execute permission to gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build debug APK
         working-directory: android
-        run: chmod +x gradlew
+        run: ./gradlew assembleDebug --no-daemon
 
-      - name: Compile debug APK
-        working-directory: android
-        run: ./gradlew :app:assembleDebug --stacktrace
-
-      - name: Verify application ID and label
-        working-directory: android
-        run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK"
-          BADGING="$($ANDROID_HOME/build-tools/36.0.0/aapt dump badging "$APK")"
-          echo "$BADGING" | head -n 4
-          echo "$BADGING" | grep -F "package: name='com.regieren.ai'"
-          echo "$BADGING" | grep -F "application-label:'Regieren AI'"
-
-      - name: Decode optional release signing key
-        if: ${{ inputs.build_release && env.SIGNING_KEYSTORE_BASE64 != '' }}
-        working-directory: android
-        run: |
-          mkdir -p "$RUNNER_TEMP/regieren-signing"
-          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/regieren-signing/release.jks"
-
-      - name: Build release APK and AAB
-        if: ${{ inputs.build_release }}
-        working-directory: android
-        env:
-          KEYSTORE_PATH: ${{ env.SIGNING_KEYSTORE_BASE64 != '' && format('{0}/regieren-signing/release.jks', runner.temp) || '' }}
-          KEYSTORE_PASSWORD: ${{ env.SIGNING_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ env.SIGNING_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ env.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
-
-      - name: Generate checksums
-        working-directory: android
-        run: |
-          find app/build/outputs -type f \( -name "*.apk" -o -name "*.aab" \) -print0 | sort -z | xargs -0 sha256sum > checksums.txt
-          cat checksums.txt
-
-      - name: Upload debug APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Regieren-AI-debug-apk
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/checksums.txt
+          name: regieren-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload release artifacts
-        if: ${{ inputs.build_release }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Regieren-AI-release
-          path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
-            android/checksums.txt
-          if-no-files-found: error
-          retention-days: 30
