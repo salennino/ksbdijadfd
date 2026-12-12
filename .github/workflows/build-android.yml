@@ -15,6 +15,7 @@ jobs:
       NEXT_PUBLIC_REGIEREN_CODE_MODEL: claude-sonnet-4-5
       NEXT_PUBLIC_REGIEREN_CHAT_MODEL: auto
       NEXT_PUBLIC_REGIEREN_IMAGE_MODEL: auto
+      DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5432/app_db' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
