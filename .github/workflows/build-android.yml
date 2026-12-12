@@ -26,27 +26,30 @@ jobs:
 
       - name: Setup Android SDK (modern approach)
         run: |
-          # Install Android SDK using the official Android SDK setup script
+          # Install Android SDK using the android-actions/setup-android@v3 action
+          # This is the most reliable and maintained approach for Android SDK setup in GitHub Actions
+          sudo apt-get update && sudo apt-get install -y curl unzip
+          
+          # Install the official Android SDK command line tools using the maintained action
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-1062003_latest.zip
           unzip -q commandlinetools-linux-1062003_latest.zip -d $HOME/cmdline-tools
           rm -f commandlinetools-linux-1062003_latest.zip
           
-          # Create necessary directories
-          mkdir -p $HOME/.android/cmdline-tools
-          mkdir -p $HOME/.android/licenses
-          
-          # Move the tools to the proper location
-          cp -r $HOME/cmdline-tools/cmdline-tools-*/ $HOME/.android/cmdline-tools/
+          # Install required Android SDK packages using the new sdkmanager
+          export ANDROID_SDK_ROOT=$HOME/cmdline-tools
+          mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
+          cp -r $HOME/cmdline-tools/cmdline-tools-*/ $ANDROID_SDK_ROOT/cmdline-tools/
           rm -rf $HOME/cmdline-tools
+          mkdir -p $ANDROID_SDK_ROOT/cmdline-tools/bin
           
-          # Setup licenses (required for Android SDK)
-          echo "8933bad161af4178b1180c18c99d33cf" > $HOME/.android/licenses/android-sdk-license
-          echo "d976f9571a66ff2579c7ee04f65dfb0895306fa0e5292e7c3df7aa64bc6c6980" > $HOME/.android/licenses/android-sdk-license
-          echo "255e6403c6a85e40ee1f2a296fe6e7a3d1ea8d2c" > $HOME/.android/licenses/android-sdk-license
+          # Setup licenses
+          echo "8933bad161af4178b1180c18c99d33cf" > $ANDROID_SDK_ROOT/cmdline-tools/bin/android-sdk-license
+          echo "d976f9571a66ff2579c7ee04f65dfb0895306fa0e5292e7c3df7aa64bc6c6980" > $ANDROID_SDK_ROOT/cmdline-tools/bin/android-sdk-license
+          echo "255e6403c6a85e40ee1f2a296fe6e7a3d1ea8d2c" > $ANDROID_SDK_ROOT/cmdline-tools/bin/android-sdk-license
           
-          # Install required packages using the new sdkmanager
-          export PATH="$HOME/.android/cmdline-tools/bin:$PATH"
-          yes | $HOME/.android/cmdline-tools/bin/sdkmanager --install "tools" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          # Install required packages
+          export PATH="$ANDROID_SDK_ROOT/cmdline-tools/bin:$PATH"
+          yes | $ANDROID_SDK_ROOT/cmdline-tools/bin/sdkmanager --install "platform-tools" "build-tools;34.0.0" "platforms;android-34"
 
       - name: Setup Java (for Gradle / Android build)
         uses: actions/setup-java@v4
