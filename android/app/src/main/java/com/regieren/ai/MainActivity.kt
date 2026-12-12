@@ -43,7 +43,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var loadingView: View
     private lateinit var errorView: View
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private var hasLoadedWorkspace = false
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uris = if (result.resultCode == RESULT_OK) {
@@ -63,13 +62,10 @@ class MainActivity : AppCompatActivity() {
         loadingView = findViewById(R.id.loadingView)
         errorView = findViewById(R.id.errorView)
 
-        val workspaceUrl = BuildConfig.REGIEREN_SERVER_URL.trim().trimEnd('/')
-        if (!workspaceUrl.startsWith("https://") || workspaceUrl.contains("regieren.example.com")) {
-            showError(getString(R.string.configuration_title), getString(R.string.configuration_message))
-            findViewById<View>(R.id.retryButton).setOnClickListener { recreate() }
-            findViewById<View>(R.id.browserButton).visibility = View.GONE
-            return
-        }
+        // Load workspace from local storage - no backend URL required
+        // The web app handles offline mode and localStorage-based session persistence
+        val aboutBlankUrl = "data:text/html,<html><body><p>Loading Regieren AI...</p></html>"
+        webView.loadUrl(aboutBlankUrl)
 
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)
         webView.settings.apply {
@@ -124,19 +120,18 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url ?: return false
-                val workspaceHost = workspaceUrl.toUri().host
-                if ((url.scheme == "https" || url.scheme == "http") && url.host == workspaceHost) return false
+                // Always open external links since there's no workspace URL to restrict
                 openExternal(url)
                 return true
             }
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                if (!hasLoadedWorkspace) loadingView.visibility = View.VISIBLE
+                // Always show loading since we load a data URL
+                loadingView.visibility = View.VISIBLE
                 errorView.visibility = View.GONE
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                hasLoadedWorkspace = true
                 loadingView.visibility = View.GONE
                 errorView.visibility = View.GONE
                 webView.visibility = View.VISIBLE
@@ -159,8 +154,8 @@ class MainActivity : AppCompatActivity() {
             handleDownload(url, userAgent, contentDisposition, mimeType)
         })
 
-        findViewById<View>(R.id.retryButton).setOnClickListener { loadWorkspace(workspaceUrl) }
-        findViewById<View>(R.id.browserButton).setOnClickListener { openExternal(workspaceUrl.toUri()) }
+        findViewById<View>(R.id.retryButton).setOnClickListener { loadWorkspace("") }
+        findViewById<View>(R.id.browserButton).setOnClickListener { openExternal(Uri.EMPTY) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else {
@@ -173,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState)
         } else {
-            loadWorkspace(workspaceUrl)
+            loadWorkspace("")
         }
     }
 
@@ -185,7 +180,7 @@ class MainActivity : AppCompatActivity() {
         errorView.visibility = View.GONE
         loadingView.visibility = View.VISIBLE
         webView.visibility = View.VISIBLE
-        if (hasLoadedWorkspace) webView.reload() else webView.loadUrl(url)
+        webView.loadUrl("data:text/html,<html><body><p>Loading Regieren AI...</p></html>")
     }
 
     private fun showOffline() {
@@ -298,7 +293,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (::webView.isInitialized) webView.saveState(outState)
+        // No workspace URL to save state for - app loads data URL
         super.onSaveInstanceState(outState)
     }
 

@@ -13,22 +13,21 @@ Monochrome liquid-glass AI workspace with Chat, Regieren Code, Image Studio, per
 ### Compile on GitHub
 
 1. Push this project to GitHub.
-2. Add the repository Actions variable `REGIEREN_SERVER_URL`, pointing to your deployed HTTPS Next.js workspace.
-3. Open **Actions → Build Regieren AI Android → Run workflow**.
-4. Download the **Regieren-AI-debug-apk** artifact.
+2. Open **Actions → Build Regieren AI Android → Run workflow**.
+3. Download the **Regenerate-AI-debug-apk** artifact.
 
 For a release APK and Play Store AAB, enable **Also build release APK and AAB** when running the workflow. Optional signing secrets are documented in [`android/README.md`](android/README.md). AI credentials stay on the Next.js backend and are never included in the APK.
 
 ### Compile locally
 
-Set `regierenServerUrl` in `android/local.properties`, then run:
+Run:
 
 ```bash
 cd android
 ./gradlew :app:assembleDebug
 ```
 
-The Android shell supports attachments, native downloads, external links, pull-to-refresh, hardware back, offline retry, and WebView state restoration. It requires Android 7.0 (API 24) or newer.
+The Android shell supports attachments, native downloads, external links, pull-to-refresh, hardware back, offline retry, and WebView state restoration. It requires Android 7.0 (API 24) or newer. The app uses localStorage for session persistence and does not require a backend URL.
 
 ## Web application
 

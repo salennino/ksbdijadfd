@@ -65,9 +65,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        env:
-          REGIEREN_SERVER_URL: ${{ secrets.REGIEREN_SERVER_URL || 'https://regieren.example.com' }}
-        run: ./gradlew assembleDebug --no-daemon -PregierenServerUrl="$REGIEREN_SERVER_URL"
+        run: ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

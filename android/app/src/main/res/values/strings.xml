@@ -1,11 +1,8 @@
 <resources>
-    <string name="app_name">Regieren AI</string>
-    <string name="loading">Opening your workspace…</string>
+    <string name="app_name">Regienen AI</string>
+    <string name="loading">Loading Regienen AI...</string>
     <string name="offline_title">You’re offline</string>
-    <string name="offline_message">Regieren AI could not reach the workspace. Check your connection and try again.</string>
-    <string name="configuration_title">Workspace not configured</string>
-    <string name="configuration_message">The Android build needs a deployed HTTPS workspace URL. Set regierenServerUrl when building the app.</string>
+    <string name="offline_message">Regieren AI could not load. Check your connection and try again.</string>
     <string name="retry">Try again</string>
-    <string name="open_browser">Open in browser</string>
     <string name="download_complete">Download complete</string>
 </resources>
