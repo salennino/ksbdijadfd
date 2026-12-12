@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".5" stop-color="#f4f4f4"/>
+      <stop offset="1" stop-color="#bdbdbd"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#d5d5d5"/>
+    </linearGradient>
+  </defs>
+  <path fill="#050505" d="M0 0h512v512H0z"/>
+  <g transform="translate(50 66)">
+    <path fill="url(#white)" d="M206 30 134 142h72c27 0 45 15 45 39 0 26-18 42-47 42h-90l58 115h73l-47-94c50-8 77-35 77-76 0-31-15-52-43-76L206 30Z"/>
+    <path fill="url(#white)" d="m30 130 49 208h79l-58-115 43 115h55L96 130l53 93-56 3-63-96Z"/>
+    <path fill="url(#white)" d="m382 130-49 208h-88l58-115-43 115h-55l102-208-53 93 56 3 72-96Z"/>
+    <path fill="url(#fold)" d="m134 142 72 0h-72l-38 81 53-81Z" opacity=".9"/>
+    <path fill="#050505" d="m134 142 42 81h-80l38-81Zm118 81h-66l-43-81h66c27 0 45 15 45 39 0 26-18 42-47 42Z" opacity=".95"/>
+    <path fill="url(#fold)" d="m176 223 69 115h-55l-58-115h44Zm127 0-58 115h55l58-115h-55Z"/>
+    <path fill="url(#white)" d="M134 142h72c27 0 45 15 45 39 0 26-18 42-47 42h-28l-42-81Z"/>
+  </g>
+</svg>
